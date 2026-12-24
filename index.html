@@ -1396,6 +1396,7 @@ body {
 @media(prefers-reduced-motion:no-preference){
  .island-hero.live .island-art{transition:opacity .26s ease-in-out,visibility 0s .26s}
 }
+.island-hero.live.resumed .island-art{transition:opacity .10s ease-out,visibility 0s .10s}
 .island-hero.live .island-art button{pointer-events:none;opacity:0;transition:opacity .085s}
 .island-hero.live .island-hint{display:none}
 #island-orbit{font:clamp(12px,var(--u),20px) var(--font-sans);margin-left:auto;padding:0 0 .55em;border:0}
@@ -1431,7 +1432,8 @@ html.exploring #island-stage iframe{opacity:1;pointer-events:auto}
  #island-orbit,#island-reset{width:100%;text-align:center;margin:9px 0 0;font-size:12px}
 }
 @media(max-height:510px) and (orientation:landscape){.island-hero{--u:min(1vw,8.38px)}.island-index{font-size:12px}.island-hint{display:none}}
-@media(prefers-reduced-motion:reduce){.island-hero.live .island-art,.island-hero.live .island-art button{transition:none}}
+@media(prefers-reduced-motion:reduce){.island-hero.live .island-art,.island-hero.live.resumed .island-art{transition:opacity .10s ease-out,visibility 0s .10s}
+.island-hero.live .island-art button{transition:none}}
 
 /* Keep the Chinese headline inside the dark sky left of the harbour. */
 html[lang=zh-CN] #hero-title{font:500 calc(4.45 * var(--u))/1.16 "Songti SC","STSong","Noto Serif CJK SC",serif;letter-spacing:-.035em;margin:.3em 0 .43em}
@@ -1868,7 +1870,21 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
  const orbit=document.getElementById('island-orbit');
  let active=false,ready=false,trigger,scrollY=0,pointer=null,suppress=false,drag=null,destination=null;
  let request=0,pending=null,staticOnly=false;
- let bounds;
+ let bounds,bridge;
+ // A restored tab may have the cover before its WebGL frame has resumed.
+ let returning=window.performance?.getEntriesByType?.('navigation')[0]?.type==='back_forward';
+ function previewOrbit(){
+  return bridge??=phoneOrbit({stage,surface,poster,buttons,zh,exit:resetView});
+ }
+ function turnDesktop(){
+  if(!ready&&frame.dataset?.src&&!staticOnly){
+   previewOrbit().show(drag);
+   reset.hidden=false;
+   hero.classList.remove('waiting');
+   hero.classList.add('live');
+  }
+  send();
+ }
  // Only the public home defers the tour. Rehearsal pages load immediately.
  const phone=!!frame.dataset?.src&&(matchMedia('(pointer:coarse), (max-width:740px)').matches||navigator.maxTouchPoints>1);
  let url=frame.dataset?.src;
@@ -2023,9 +2039,11 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
  styleNav();highlight(0);
  function post(data){frame.contentWindow.postMessage(data,location.origin)}
  function send(){
-  if(ready&&(active||!map?.visible))post({type:'island-display',active,drag,destination,bounds});
+  if(ready&&(active||!map?.visible))post({type:'island-display',active,drag:drag&&!phone?{...drag,returning,instant:!!bridge?.visible}:drag,destination,bounds});
  }
  function resetView(){
+  if(!phone&&(drag||destination))returning=true;
+  bridge?.close();
   if(phone){stopWaiting();if(map.full)release();map.close();if(url)discardHead()}
   request++;drag=pointer=pending=null;suppress=false;hero.classList.remove('waiting');
   hero.classList.remove('turning','live');reset.hidden=true;highlight(0);
@@ -2043,6 +2061,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
    frame.focus({preventScroll:true});send();
   }else{
    release();
+   if(!phone)returning=true;
    destination=null;resetView();
    if(phone&&staticOnly)message(zh?'可重新加载 3D，或继续下滑。':'Retry 3D or scroll to read.',true);
    window.scrollTo({top:scrollY,behavior:'instant'});
@@ -2068,7 +2087,10 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   if(!ready){
    const intent=pending={index,source,detail};
    hero.classList.add('waiting');
-   if(map?.visible){
+   if(bridge?.visible){
+    bridge.approach(index);
+    startTour(index);
+   }else if(map?.visible){
     map.approach(index);
     // Let Safari commit the selected island before parsing the scene script.
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -2080,6 +2102,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   }
   const {left,top,width,height}=frame.getBoundingClientRect();
   const cut=map?.visible?0:bounds.inset*width;
+  bridge?.close(true);
   if(map?.visible){if(map.full)release();map.close(true);source=buttons[index]}
   destination={index,detail,rect:{left:left+cut,top,width:width-cut,height}};trigger=source||buttons[index];display(true);
  }
@@ -2102,8 +2125,14 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   trigger=expand;destination=null;display(true);
  }
  expand.addEventListener('click',expandTour);
+ if(!phone&&frame.dataset?.src)window.addEventListener('pagehide',()=>{
+  returning=true;
+  if(active)display(false);else resetView();
+  ready=false;hero.removeAttribute('data-renderer');
+ });
  window.addEventListener('pageshow',e=>{
   if(e.persisted&&active)display(false);
+  if(!phone&&e.persisted&&!url)post('island-ping');
  });
  // A stale click during WebGL startup must not interrupt reading below the cover.
  window.addEventListener('scroll',()=>{
@@ -2114,7 +2143,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   if(map){showMap();return}
   if(staticOnly)return;
   if(window.scrollY>0&&hero.clientHeight<=window.innerHeight+1)window.scrollTo({top:0,behavior:'instant'});
-  startTour();pending=null;hero.classList.toggle('waiting',!ready);drag={x:0,y:0};highlight(-1);send();
+  startTour();pending=null;hero.classList.toggle('waiting',!ready);drag={x:0,y:0};highlight(-1);turnDesktop();
  }
  orbit.addEventListener('click',openOrbit);
  hero.addEventListener('pointerover',e=>{
@@ -2124,7 +2153,10 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
  });
  surface.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||active||(staticOnly&&!map))return;
-  if(!map&&e.pointerType!=='touch')startTour();
+  if(!map&&e.pointerType!=='touch'){
+   if(!ready&&frame.dataset?.src)previewOrbit();
+   startTour();
+  }
   suppress=false;request++;
   pointer={id:e.pointerId,touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,dx:drag?.x||0,dy:drag?.y||0};
  });
@@ -2145,7 +2177,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   const r=stage.getBoundingClientRect();
   // Keep a horizontal thumb swipe level. Free pitch is available in full view.
   drag={x:pointer.dx+360*dx/r.width,y:pointer.touch&&!map?.full?pointer.dy:Math.max(-.245/2.12,Math.min(.90/2.12,pointer.dy+dy/r.height))};
-  if(map)showMap();else send();
+  if(map)showMap();else turnDesktop();
  });
  // Once rotation wins, prevent Safari from changing to scroll mid-swipe.
  // Native pan-y owns page scrolling. No blocking touchmove listener on the cover.
@@ -2156,6 +2188,13 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
  surface.addEventListener('click',e=>{
   if(suppress&&e.detail){suppress=false;e.preventDefault();e.stopImmediatePropagation();return}
   if(active||!e.detail)return;
+  if(bridge?.visible){
+   e.preventDefault();e.stopImmediatePropagation();
+   const label=e.target.closest('.map-label');
+   const index=label?Number(label.dataset.isle):bridge.pick(e.clientX,e.clientY);
+   if(index!=null)enter(index,buttons[index]);
+   return;
+  }
   if(map?.visible){
    e.preventDefault();e.stopImmediatePropagation();
    const label=e.target.closest('.map-label');
@@ -2212,19 +2251,23 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
     staticOnly=true;
     if(!map){
     drag=pointer=null;suppress=false;
+    bridge?.close(true);
     hero.classList.remove('turning','live');hero.classList.add('static-view');
     reset.hidden=true;orbit.disabled=true;
     const hint=zh?'360° 暂不可用，点击小岛查看内容':'360° unavailable. Select an island to explore.';
     orbit.textContent=hint;orbit.setAttribute('aria-label',hint);surface.setAttribute('aria-label',hint);
     }
    }
+   if(!phone)url=null;
    ready=true;hero.setAttribute('data-renderer',staticOnly?'static':'ready');measure();
    const next=pending;pending=null;hero.classList.remove('waiting');
    if(next?.expand)expandTour(true);
    else if(next)enter(next.index,next.source,next.detail);else send();
   }
   if(e.data==='island-rotated'&&drag&&!active){
+   bridge?.close(true);
    hero.classList.add('live');reset.hidden=false;
+   if(!phone&&returning)hero.classList.add('resumed');
   }
   if(e.data?.type==='island-picked'&&e.data.request===request&&!active)enter(e.data.index);
  });
