@@ -1913,7 +1913,17 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
  // boundary, even on hosts where static resources must always revalidate.
  if(phone&&window.fetch&&window.AbortController&&URL.createObjectURL&&!navigator.connection?.saveData){
   const scene=new URL(zh?'zh.js':'en.js',new URL(url,location.href));
-  let ticket;
+  let ticket,portrait;
+  const warmPortrait=()=>{
+   if(portrait||!url||!ticket)return;
+   const controller=new AbortController();
+   const limit=setTimeout(()=>controller.abort(),4500);
+   portrait=fetch(new URL('assets/niuniu-mobile.webp',scene),{mode:'same-origin',signal:controller.signal})
+    .then(response=>response.ok&&response.headers.get('content-type')?.startsWith('image/webp')?response.blob():null)
+    .catch(()=>null).finally(()=>clearTimeout(limit));
+  };
+  window.takeIslandPortrait=()=>{const data=portrait;portrait=null;return data};
+
   const warmScene=()=>{
    if(!url||ticket||document.hidden||window.scrollY>50)return;
    const controller=new AbortController();
@@ -1931,6 +1941,8 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   else cover.addEventListener('load',warmScene,{once:true});
   expand.addEventListener('pointerdown',warmScene,{passive:true});
   surface.addEventListener('pointerdown',warmScene,{passive:true});
+  expand.addEventListener('pointerdown',warmPortrait,{passive:true});
+  surface.addEventListener('pointerdown',warmPortrait,{passive:true});
  }
  function showMap(full=false){
   if(pending){stopWaiting();pending=null;hero.classList.remove('waiting')}
