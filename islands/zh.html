@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1319"><meta name="description" content="跟着妞妞探索 Mia Zheng 的增长港口、AI 实验室、创作者工坊与灵感花园。7 年 SaaS 增长经验，从 $1 到 $1M ARR。"><link rel="preload" as="script" href="./zh.js"><script>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1319"><meta name="description" content="跟着妞妞探索 Mia Zheng 的增长港口、AI 实验室、创作者工坊与灵感花园。7 年 SaaS 增长经验，从 $1 到 $1M ARR。"><script>
+const bundlePath='./zh.js';
+let warmedScene;
+try{
+ if(window.parent!==window&&new URLSearchParams(location.search).has('mobile')){
+  warmedScene=window.parent.takeIslandScript?.(new URL(bundlePath,location.href).href);
+ }
+}catch{}
+if(!warmedScene){
+ const scriptHint=document.createElement('link');
+ scriptHint.rel='preload';scriptHint.as='script';scriptHint.href=bundlePath;
+ document.head.append(scriptHint);
+}
 if(new URLSearchParams(location.search).has('mobile')){
  const image='./assets/niuniu-mobile.webp';
  window.islandFiles={'niuniu-reference.png':image};
@@ -37,4 +49,18 @@ if(!window.islandFiles){
  const img=document.querySelector('.plate img');
  img.src=img.dataset.cover;
 }
-</script><script src="./zh.js"></script></body></html>
+function launchScene(file){
+ const tag=document.createElement('script');
+ if(file){
+  const objectURL=URL.createObjectURL(file);
+  tag.onload=()=>URL.revokeObjectURL(objectURL);
+  tag.onerror=()=>{URL.revokeObjectURL(objectURL);launchScene(null)};
+  tag.src=objectURL;
+ }else tag.src=bundlePath;
+ document.body.append(tag);
+}
+if(warmedScene){
+ warmedScene.then(launchScene,()=>launchScene(null));
+ warmedScene=null;
+}else launchScene(null);
+</script></body></html>

@@ -1909,6 +1909,29 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   };
   window.addEventListener('pagehide',discardHead);
  }
+ // Fetch only the selected language. Keep a single response across the frame
+ // boundary, even on hosts where static resources must always revalidate.
+ if(phone&&window.fetch&&window.AbortController&&URL.createObjectURL&&!navigator.connection?.saveData){
+  const scene=new URL(zh?'zh.js':'en.js',new URL(url,location.href));
+  let ticket;
+  const warmScene=()=>{
+   if(!url||ticket||document.hidden||window.scrollY>50)return;
+   const controller=new AbortController();
+   const limit=setTimeout(()=>controller.abort(),6500);
+   ticket=fetch(scene,{signal:controller.signal,mode:'same-origin',redirect:'error'})
+    .then(response=>response.ok&&/javascript/i.test(response.headers.get('content-type'))?response.blob():null)
+    .catch(()=>null).finally(()=>clearTimeout(limit));
+  };
+  window.takeIslandScript=href=>{
+   if(href!==scene.href)return null;
+   const data=ticket;ticket=null;return data;
+  };
+  const cover=poster.querySelector('img');
+  if(cover.complete)warmScene();
+  else cover.addEventListener('load',warmScene,{once:true});
+  expand.addEventListener('pointerdown',warmScene,{passive:true});
+  surface.addEventListener('pointerdown',warmScene,{passive:true});
+ }
  function showMap(full=false){
   if(pending){stopWaiting();pending=null;hero.classList.remove('waiting')}
   if(full&&!map.full){isolate();highlight(-1)}
