@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1319"><meta name="description" content="Explore Mia Zheng’s four islands of SaaS growth, AI workflows, open source projects and writing."><link rel="preload" as="script" href="./en.js"><script>
+if(new URLSearchParams(location.search).has('mobile')){
+ const image='./assets/niuniu-mobile.webp';
+ window.islandFiles={'niuniu-reference.png':image};
+ const hint=document.createElement('link');
+ hint.rel='preload';hint.as='image';hint.crossOrigin='anonymous';hint.href=image;
+ document.head.append(hint);
+}
+</script><title>Mia Zheng · Growth Islands</title><link rel="stylesheet" href="./en.css"></head>
+<body class="panorama"><div id="sky" aria-hidden="true"></div>
+<div id="vista" aria-label="Four-island panorama" role="region">
+  <div class="plate">
+    <img data-cover="./assets/harbour-night.webp" fetchpriority="high" alt="Mia at the map table with a lighthouse and three floating islands behind her" draggable="false">
+    <i class="beacon"></i><i class="reflection"></i>
+    <button data-station="1" aria-label="Enter AI Lab"><span>AI Lab</span></button>
+    <button data-station="2" aria-label="Enter Creator Studio"><span>Creator Studio</span></button>
+    <button data-station="3" aria-label="Enter Ideas Garden"><span>Ideas Garden</span></button>
+    <button class="person" aria-label="Meet Mia"></button>
+    <button class="pin atlas" aria-label="Partner map"><span>Partner map</span></button>
+    <button class="pin beacon-pin" aria-label="My story"><span>My story</span></button>
+    <button class="pier" aria-label="Enter Growth Harbour"><span>01　Growth Harbour <b>↗</b></span></button>
+  </div>
+</div>
+<header class="header"><a class="brand" href="#harbour"><span class="brand-dot"></span>Mia Zheng<span class="brand-small"> · Growth Islands</span></a><nav aria-label="Site navigation"><button id="spin" aria-label="Orbit all four islands">360° view</button><button id="full-view">Home</button><button id="work">Work</button><button id="overview">Map</button><a href="https://www.miazheng-growth.fun/blog/" target="_blank" rel="noopener">Blog ↗</a><button id="sayhi" class="nav-hi">Say hi ↗</button></nav></header>
+<div class="orbit-tools"><span>All islands</span><button id="lower" aria-label="Lower the viewpoint">Lower</button><button id="raise" aria-label="Raise the viewpoint">Higher</button><button id="orbit-motion">Pause orbit</button></div>
+<main id="main"><section class="intro" aria-labelledby="stage-title"><p class="eyebrow" id="eyebrow"></p><h1 id="stage-title"></h1><p class="description" id="description"></p><div class="intro-actions"><button class="primary" id="main-action"></button><button class="quiet" id="about">About me <span>↗</span></button></div><div class="intro-note"><span></span><p>Explore Mia’s work.</p></div></section>
+<section id="scene" aria-label="Drag to orbit, tap objects to interact, or choose a button below."><div id="canvas"></div>
+<div id="trip" hidden><span id="journey" role="status"></span><button id="land">Skip flight</button><i></i></div><div id="hotspots"></div><div class="scene-tools"><button id="zoom-in" aria-label="Zoom in">＋</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset-view" aria-label="Reset camera">⌖</button><button id="motion" aria-label="Pause motion" aria-pressed="false">Ⅱ</button></div><div id="loading"><span class="loading-orbit"></span><p>Lighting the islands…</p></div><div id="fallback" hidden><p>3D rendering was interrupted.</p><p>Use the buttons below to explore my work.</p></div><div class="scene-label"><span id="scene-name"></span><span class="coordinates">MIA’S LITTLE UNIVERSE</span></div></section>
+<div id="action-bar" class="action-bar" hidden><div><span id="action-kicker"></span><p id="action-text" role="status" aria-live="polite"></p></div><button id="skip-action">Skip</button><button id="replay-action" hidden>Replay ↺</button><button id="close-action" aria-label="End interaction">×</button></div>
+<div class="objects" id="object-buttons" aria-label="Island objects"></div></main>
+<footer class="footer"><nav id="island-nav" aria-label="Choose an island"></nav><div class="footer-note"><span class="mouse-icon">↔</span><span id="scene-hint">Drag to orbit · Click to walk</span></div></footer>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><span id="modal-eyebrow"></span><button class="modal-close" aria-label="Close">×</button></div><h2 id="modal-title"></h2><div id="modal-body"></div></dialog><div id="toast" role="status"></div>
+<noscript><div class="noscript"><h1>Mia Zheng · 7 years in SaaS growth</h1><p>From $1 to $1M ARR. Explore growth, AI and creative work.</p><a href="https://www.miazheng-growth.fun/">Visit my portfolio ↗</a></div></noscript><script>
+if(!window.islandFiles){
+ const img=document.querySelector('.plate img');
+ img.src=img.dataset.cover;
+}
+</script><script src="./en.js"></script></body></html>
