@@ -1933,30 +1933,7 @@ function paintGrass(c,rand){
    window.addEventListener('pagehide',dispose,{once:true});
   }catch{dispose()}finally{URL.revokeObjectURL(script)}
  }
- // Prepare the head in a worker after the static cover loads.
- let headJob,prepared,consumed=false;
- function discardHead(){
-  headJob?.terminate();headJob=null;prepared=null;
- }
- function warmHead(){
-  if(phone||!url||headJob||prepared||consumed||!window.Worker||!window.structuredClone||navigator.connection?.saveData)return;
-  try{
-   const worker=headJob=new Worker(new URL('geometry-worker.js',new URL(url,location.href)));
-   worker.onmessage=e=>{
-    if(headJob!==worker)return;
-    prepared=e.data;headJob=null;
-   };
-   worker.onerror=()=>{if(headJob===worker){discardHead();consumed=true}};
-  }catch{consumed=true}
- }
- {
-  window.requestedIsland=()=>pending?.index;
-  window.takeIslandHead=()=>{
-   const data=prepared;consumed=true;discardHead();
-   return data;
-  };
-  window.addEventListener('pagehide',discardHead);
- }
+ window.requestedIsland=()=>pending?.index;
  // Fetch only the selected language. Keep a single response across the frame
  // boundary, even on hosts where static resources must always revalidate.
  if(url&&window.fetch&&window.AbortController&&URL.createObjectURL&&!navigator.connection?.saveData){
@@ -1998,7 +1975,6 @@ function paintGrass(c,rand){
   if(full&&!map.full){isolate();highlight(-1)}
   drag??={x:0,y:0};
   map.show(drag,full);
-  warmHead();
   hero.classList.add('live');reset.hidden=false;
  }
  function message(text='',retry=false){
@@ -2042,7 +2018,6 @@ function paintGrass(c,rand){
  if(url&&!navigator.connection?.saveData){
   const prime=()=>{
    if(document.hidden||window.scrollY>=50)return;
-   warmHead();
    if(phone&&!navigator.connection?.effectiveType?.includes('2g')){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
      if(!url||pending||active||document.hidden||window.scrollY>=50||location.hash&&location.hash!=='#hero')return;
@@ -2091,7 +2066,7 @@ function paintGrass(c,rand){
  function resetView(){
   if(!phone&&(drag||destination))returning=true;
   bridge?.close();
-  if(phone){stopWaiting();if(map.full)release();map.close();if(url)discardHead()}
+  if(phone){stopWaiting();if(map.full)release();map.close()}
   request++;drag=pointer=pending=null;suppress=false;hero.classList.remove('waiting');
   hero.classList.remove('turning','live');reset.hidden=true;highlight(0);
   measure();send();

@@ -436,7 +436,7 @@ body.preview.orbiting.dragged .orbit-label{font-size:clamp(10px,1.3vw,14px);padd
 <noscript><div class="noscript"><h1>Mia Zheng · 7 年 SaaS 增长经验</h1><p>从 $1 到 $1M ARR。探索增长、AI 与创作。</p><a href="https://www.miazheng-growth.fun/">访问文字版网站 ↗</a></div></noscript><script>
 if(!window.islandFiles){
  const hint=document.createElement('link');
- hint.rel='preload';hint.as='image';hint.crossOrigin='anonymous';hint.href='./assets/niuniu-reference.png';
+ hint.rel='preload';hint.as='image';hint.crossOrigin='anonymous';hint.fetchPriority='low';hint.href='./assets/niuniu-reference.png';
  document.head.append(hint);
  const img=document.querySelector('.plate img');
  img.src=img.dataset.cover;
@@ -445,7 +445,7 @@ function launchScene(file){
  const tag=document.createElement('script');
  if(file){
   const objectURL=URL.createObjectURL(file);
-  if(true&&window.islandFiles&&window.Worker&&window.structuredClone){
+  if(true&&window.Worker&&window.structuredClone){
    try{
     const worker=new Worker(objectURL);
     let result;

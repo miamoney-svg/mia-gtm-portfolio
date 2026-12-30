@@ -476,7 +476,7 @@ body.preview.orbiting.dragged .orbit-label{font-size:clamp(10px,1.3vw,14px);padd
 <noscript><div class="noscript"><h1>Mia Zheng · 7 years in SaaS growth</h1><p>From $1 to $1M ARR. Explore growth, AI and creative work.</p><a href="https://www.miazheng-growth.fun/">Visit my portfolio ↗</a></div></noscript><script>
 if(!window.islandFiles){
  const hint=document.createElement('link');
- hint.rel='preload';hint.as='image';hint.crossOrigin='anonymous';hint.href='./assets/niuniu-reference.png';
+ hint.rel='preload';hint.as='image';hint.crossOrigin='anonymous';hint.fetchPriority='low';hint.href='./assets/niuniu-reference.png';
  document.head.append(hint);
  const img=document.querySelector('.plate img');
  img.src=img.dataset.cover;
@@ -485,7 +485,7 @@ function launchScene(file){
  const tag=document.createElement('script');
  if(file){
   const objectURL=URL.createObjectURL(file);
-  if(true&&window.islandFiles&&window.Worker&&window.structuredClone){
+  if(true&&window.Worker&&window.structuredClone){
    try{
     const worker=new Worker(objectURL);
     let result;
