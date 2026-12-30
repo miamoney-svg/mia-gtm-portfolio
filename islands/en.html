@@ -4,8 +4,8 @@
 const bundlePath='./en.js';
 let warmedScene,warmedPortrait;
 try{
- if(window.parent!==window&&new URLSearchParams(location.search).has('mobile')){
-  warmedPortrait=window.parent.takeIslandPortrait?.();
+ if(window.parent!==window&&new URLSearchParams(location.search).has('embed')){
+  if(new URLSearchParams(location.search).has('mobile'))warmedPortrait=window.parent.takeIslandPortrait?.();
   warmedScene=window.parent.takeIslandScript?.(new URL(bundlePath,location.href).href);
  }
 }catch{}
@@ -475,6 +475,9 @@ body.preview.orbiting.dragged .orbit-label{font-size:clamp(10px,1.3vw,14px);padd
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><span id="modal-eyebrow"></span><button class="modal-close" aria-label="Close">×</button></div><h2 id="modal-title"></h2><div id="modal-body"></div></dialog><div id="toast" role="status"></div>
 <noscript><div class="noscript"><h1>Mia Zheng · 7 years in SaaS growth</h1><p>From $1 to $1M ARR. Explore growth, AI and creative work.</p><a href="https://www.miazheng-growth.fun/">Visit my portfolio ↗</a></div></noscript><script>
 if(!window.islandFiles){
+ const hint=document.createElement('link');
+ hint.rel='preload';hint.as='image';hint.crossOrigin='anonymous';hint.href='./assets/niuniu-reference.png';
+ document.head.append(hint);
  const img=document.querySelector('.plate img');
  img.src=img.dataset.cover;
 }
@@ -482,6 +485,15 @@ function launchScene(file){
  const tag=document.createElement('script');
  if(file){
   const objectURL=URL.createObjectURL(file);
+  if(true&&window.islandFiles&&window.Worker&&window.structuredClone){
+   try{
+    const worker=new Worker(objectURL);
+    let result;
+    worker.onmessage=e=>{result=e.data};
+    window.takeLocalHead=()=>{worker.terminate();const data=result;result=null;return data};
+    window.addEventListener('pagehide',()=>worker.terminate(),{once:true});
+   }catch{}
+  }
   tag.onload=()=>URL.revokeObjectURL(objectURL);
   tag.onerror=()=>{URL.revokeObjectURL(objectURL);launchScene(null)};
   tag.src=objectURL;
@@ -489,10 +501,10 @@ function launchScene(file){
  document.body.append(tag);
 }
 if(warmedScene||warmedPortrait){
- Promise.all([warmedScene,warmedPortrait]).then(([file,texture])=>{
+ Promise.resolve(warmedPortrait).then(texture=>{
   if(texture)window.islandFiles['niuniu-reference.png']=URL.createObjectURL(texture);
-  launchScene(file);
- },()=>launchScene(null));
+ }).catch(()=>{});
+ Promise.resolve(warmedScene).then(launchScene,()=>launchScene(null));
  warmedScene=warmedPortrait=null;
 }else launchScene(null);
 </script></body></html>

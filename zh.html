@@ -1317,7 +1317,14 @@ body {
   }
 }
 </style>
-<link rel="preload" as="image" href="islands/assets/harbour-night.webp"><style>html{color-scheme:dark}
+<link rel="preload" as="image" href="islands/assets/harbour-night.webp"><script>
+ if(!document.hidden&&(!location.hash||location.hash==='#hero')&&!navigator.connection?.saveData&&window.fetch&&window.AbortController&&URL.createObjectURL){
+  const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),6500);
+  window.islandBundle=fetch('islands/zh.js',{priority:'high',signal:controller.signal,mode:'same-origin',redirect:'error'})
+   .then(r=>r.ok&&/javascript/i.test(r.headers.get('content-type'))?r.blob():null)
+   .catch(()=>null).finally(()=>clearTimeout(deadline));
+ }
+ </script><style>html{color-scheme:dark}
 .nav a.nav-logo{color:inherit;text-decoration:none;white-space:nowrap}
 .nav.past-hero .nav-logo{color:var(--text-primary)}
 .nav.past-hero .nav-links a{white-space:nowrap}
@@ -1932,7 +1939,7 @@ function paintGrass(c,rand){
   headJob?.terminate();headJob=null;prepared=null;
  }
  function warmHead(){
-  if(!url||headJob||prepared||consumed||!window.Worker||!window.structuredClone||navigator.connection?.saveData)return;
+  if(phone||!url||headJob||prepared||consumed||!window.Worker||!window.structuredClone||navigator.connection?.saveData)return;
   try{
    const worker=headJob=new Worker(new URL('geometry-worker.js',new URL(url,location.href)));
    worker.onmessage=e=>{
@@ -1952,11 +1959,12 @@ function paintGrass(c,rand){
  }
  // Fetch only the selected language. Keep a single response across the frame
  // boundary, even on hosts where static resources must always revalidate.
- if(phone&&window.fetch&&window.AbortController&&URL.createObjectURL&&!navigator.connection?.saveData){
+ if(url&&window.fetch&&window.AbortController&&URL.createObjectURL&&!navigator.connection?.saveData){
   const scene=new URL(zh?'zh.js':'en.js',new URL(url,location.href));
-  let ticket,portrait;
+  let ticket=window.islandBundle,portrait;
+  delete window.islandBundle;
   const warmPortrait=()=>{
-   if(portrait||!url||!ticket)return;
+   if(!phone||portrait||!url||!ticket)return;
    const controller=new AbortController();
    const limit=setTimeout(()=>controller.abort(),4500);
    portrait=fetch(new URL('assets/niuniu-mobile.webp',scene),{mode:'same-origin',signal:controller.signal})
@@ -1979,7 +1987,7 @@ function paintGrass(c,rand){
   };
   const cover=poster.querySelector('img');
   warmScene();
-  if(cover.complete)warmPortrait();else cover.addEventListener('load',warmPortrait,{once:true});
+  warmPortrait();
   expand.addEventListener('pointerdown',warmScene,{passive:true});
   surface.addEventListener('pointerdown',warmScene,{passive:true});
   expand.addEventListener('pointerdown',warmPortrait,{passive:true});
@@ -2043,13 +2051,13 @@ function paintGrass(c,rand){
    }
   };
   const cover=poster.querySelector('img');
-  if(cover.complete)prime();else cover.addEventListener('load',prime,{once:true});
+  if(!phone||cover.complete)prime();else cover.addEventListener('load',prime,{once:true});
  }
  if(url&&!phone){
   let timer;
   function schedule(){
    clearTimeout(timer);
-   if(!url||document.hidden||window.scrollY>50)return;
+   if(!url||document.hidden||window.scrollY>50||location.hash&&location.hash!=='#hero')return;
    timer=setTimeout(()=>{
     if(!document.hidden&&window.scrollY<=50)startTour();
    },15);
