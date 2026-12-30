@@ -1858,6 +1858,15 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   }};
 }
 
+// Shared by the terrain generator and the optional cover worker.
+function paintGrass(c,rand){
+  c.fillStyle='#526737';c.fillRect(0,0,1024,1024);
+  for(let i=0;i<29000;i++){
+   c.fillStyle=['#e0b4521f','#b4d14b1d','#29482e2d','#36371d29'][i%4];
+   const r=1+rand()*9;c.beginPath();c.arc(rand()*1024,rand()*1024,r,0,Math.PI*2);c.fill();
+  }
+}
+
 (()=>{
  const root=document.documentElement,hero=document.querySelector('.island-hero');
  const stage=document.getElementById('island-stage'),frame=stage.querySelector('iframe');
@@ -1901,8 +1910,23 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   }
  }
  function release(){for(const other of hidden.splice(0))other.inert=false}
- // A turn is a strong intent signal. Build only the shared portrait off the
- // UI thread. The iframe, GPU context and island stay deferred until a tap.
+ // Generate the harbour's seeded 1024px grass texture away from input handling.
+ if(url&&window.OffscreenCanvas&&window.Worker&&typeof paintGrass==='function'&&!navigator.connection?.saveData&&!document.hidden&&window.scrollY<50){
+  let bitmap,worker,consumed=false;
+  const script=URL.createObjectURL(new Blob([paintGrass.toString(), 
+   ';const canvas=new OffscreenCanvas(1024,1024);let seed=19;'+
+   'paintGrass(canvas.getContext("2d"),()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296));'+
+   'const image=canvas.transferToImageBitmap();postMessage(image,[image]);close();'
+  ],{type:'text/javascript'}));
+  const dispose=()=>{consumed=true;worker?.terminate();bitmap?.close();bitmap=null};
+  try{
+   worker=new Worker(script);
+   worker.onmessage=e=>{if(consumed)e.data.close();else bitmap=e.data};
+   window.takeGrass=()=>{const result=bitmap;bitmap=null;dispose();return result};
+   window.addEventListener('pagehide',dispose,{once:true});
+  }catch{dispose()}finally{URL.revokeObjectURL(script)}
+ }
+ // Prepare the head in a worker after the static cover loads.
  let headJob,prepared,consumed=false;
  function discardHead(){
   headJob?.terminate();headJob=null;prepared=null;
@@ -1918,7 +1942,8 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
    worker.onerror=()=>{if(headJob===worker){discardHead();consumed=true}};
   }catch{consumed=true}
  }
- if(phone){
+ {
+  window.requestedIsland=()=>pending?.index;
   window.takeIslandHead=()=>{
    const data=prepared;consumed=true;discardHead();
    return data;
@@ -1944,7 +1969,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
    if(!url||ticket||document.hidden||window.scrollY>50)return;
    const controller=new AbortController();
    const limit=setTimeout(()=>controller.abort(),6500);
-   ticket=fetch(scene,{signal:controller.signal,mode:'same-origin',redirect:'error'})
+   ticket=fetch(scene,{priority:'high',signal:controller.signal,mode:'same-origin',redirect:'error'})
     .then(response=>response.ok&&/javascript/i.test(response.headers.get('content-type'))?response.blob():null)
     .catch(()=>null).finally(()=>clearTimeout(limit));
   };
@@ -1953,8 +1978,8 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
    const data=ticket;ticket=null;return data;
   };
   const cover=poster.querySelector('img');
-  if(cover.complete)warmScene();
-  else cover.addEventListener('load',warmScene,{once:true});
+  warmScene();
+  if(cover.complete)warmPortrait();else cover.addEventListener('load',warmPortrait,{once:true});
   expand.addEventListener('pointerdown',warmScene,{passive:true});
   surface.addEventListener('pointerdown',warmScene,{passive:true});
   expand.addEventListener('pointerdown',warmPortrait,{passive:true});
@@ -1987,7 +2012,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   const name=buttons[index]?.lastChild.textContent.trim();
   message(name?(zh?'正在前往'+name+'…':'Heading to '+name+'…'):(zh?'正在打开群岛…':'Opening the islands…'));
  }
- function startTour(index){
+ function startTour(index,background=false){
   if(!url){
    if(phone&&!ready&&!restoring){
     clearTimeout(waitingTimer);waitingTimer=setTimeout(timeout,14000);
@@ -1998,13 +2023,27 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
   const next=new URL(url,location.href);
   if(phone)next.searchParams.set('mobile','1');
   if(phone&&Number.isInteger(index))next.searchParams.set('entry',String(index));
-  if(phone){
+  if(phone&&!background){
    loadingHint(index);
    waitingTimer=setTimeout(timeout,14000);
   }
   url=null;
   // Initializing the nested page must not insert a blank Back stop.
   frame.contentWindow.location.replace(next.href);
+ }
+ if(url&&!navigator.connection?.saveData){
+  const prime=()=>{
+   if(document.hidden||window.scrollY>=50)return;
+   warmHead();
+   if(phone&&!navigator.connection?.effectiveType?.includes('2g')){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(!url||pending||active||document.hidden||window.scrollY>=50||location.hash&&location.hash!=='#hero')return;
+     startTour(0,true);
+    }));
+   }
+  };
+  const cover=poster.querySelector('img');
+  if(cover.complete)prime();else cover.addEventListener('load',prime,{once:true});
  }
  if(url&&!phone){
   let timer;
@@ -2013,7 +2052,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
    if(!url||document.hidden||window.scrollY>50)return;
    timer=setTimeout(()=>{
     if(!document.hidden&&window.scrollY<=50)startTour();
-   },850);
+   },15);
   }
   window.addEventListener('scroll',schedule,{passive:true});
   document.addEventListener('visibilitychange',schedule);
@@ -2099,6 +2138,20 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
     }));
    }else startTour(index);
    return;
+  }
+  if(phone&&!staticOnly){
+   const intent=pending={index,source,detail};
+   const valid=()=>pending===intent&&!active&&ready;
+   if(frame.contentWindow.prepareLanding?.(index,valid,()=>{
+    if(!valid())return;
+    pending=null;hero.classList.remove('waiting');
+    if(!restoring)enter(index,source,detail);
+   })){
+    hero.classList.add('waiting');
+    if(map?.visible)map.approach(index);
+    return;
+   }
+   pending=null;hero.classList.remove('waiting');
   }
   const {left,top,width,height}=frame.getBoundingClientRect();
   const cut=map?.visible?0:bounds.inset*width;
@@ -2244,7 +2297,7 @@ function phoneOrbit({stage,surface,poster,buttons,zh,exit}){
     if(e.data==='island-static'){
      if(!map.visible){drag=pointer=null;hero.classList.remove('turning','live')}
      if(pending?.expand)pending=null;
-     message(zh?'3D 加载中断，可重试或继续下滑。':'3D interrupted. Retry or scroll to read.',true);
+     if(pending||active)message(zh?'3D 加载中断，可重试或继续下滑。':'3D interrupted. Retry or scroll to read.',true);
     }
    }
    if(e.data==='island-static'&&!staticOnly){
